@@ -1,4 +1,4 @@
-import { GoogleGenAI, Type } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel, Type } from "@google/genai";
 
 function getGeminiClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
@@ -12,6 +12,7 @@ function getGeminiClient(): GoogleGenAI {
     apiKey,
     httpOptions: {
       headers: { "User-Agent": "aistudio-build" },
+      timeout: 20000,
     },
   });
 }
@@ -238,7 +239,7 @@ export async function generateScenesPipeline(body: GenerateRequestBody) {
     activePrompt += "\nLip-Sync Override: Speaking poses and subtle lip-sync are allowed when dialogue is present.";
   }
 
-  activePrompt += "\n\n⚠️ SPEED & RELIABILITY OPTIMIZATION RULE: Keep ALL generated JSON string fields highly descriptive but extremely concise and compact. Avoid structural filler, redundant sentences, or overly flowery narrative descriptions. Shorter and more precise fields ensure fast API response times and guarantee no truncation.";
+  activePrompt += "\n\n⚠️ SPEED & RELIABILITY OPTIMIZATION RULE: Keep 'prompt' and 'veoExportPrompt' rich and production-ready, while keeping secondary fields (directorNotes, storyboard, promptVariations, winnerExplanation, pacingAnalysis, stressTest) crisp and under 18 words each. Limit promptVariations to 2–3 tight 1-sentence variations. Compact secondary fields guarantee fast API responses.";
 
   const ai = getGeminiClient();
 
@@ -253,6 +254,12 @@ export async function generateScenesPipeline(body: GenerateRequestBody) {
         contents: script,
         config: {
           systemInstruction: activePrompt,
+          thinkingConfig: {
+            thinkingLevel:
+              modelId === "gemini-3.1-flash-lite"
+                ? ThinkingLevel.MINIMAL
+                : ThinkingLevel.LOW,
+          },
           responseMimeType: "application/json",
           responseSchema: {
             type: Type.OBJECT,

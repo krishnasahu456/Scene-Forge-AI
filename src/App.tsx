@@ -88,6 +88,7 @@ export default function App() {
   const [showHowItWorks, setShowHowItWorks] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toastType, setToastType] = useState<'success' | 'error'>('success');
   
   const [theme, setTheme] = useState('light');
 
@@ -159,9 +160,30 @@ export default function App() {
     }
   };
 
-  const showToast = (msg: string) => {
+  const showToast = (msg: string, type: 'success' | 'error' = 'success') => {
+    setToastType(type);
     setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3000);
+    setTimeout(() => setToastMessage(null), type === 'error' ? 7000 : 3000);
+  };
+
+  const handleLogin = async () => {
+    try {
+      await login();
+      showToast("Signed in successfully!");
+    } catch (err: any) {
+      const code = err?.code || "";
+      const host = typeof window !== "undefined" ? window.location.hostname : "this domain";
+      let msg = err?.message || "Google Sign-In failed.";
+      if (code === "auth/unauthorized-domain") {
+        msg = `Sign-in blocked: add "${host}" to Firebase Console > Authentication > Settings > Authorized domains.`;
+      } else if (code === "auth/popup-blocked") {
+        msg = "Pop-up blocked by your browser. Please allow pop-ups and try again.";
+      } else if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+        msg = "Sign-in pop-up was closed before completing.";
+      }
+      setError(msg);
+      showToast(msg, "error");
+    }
   };
 
   const handleLoadProject = (proj: any) => {
@@ -243,7 +265,7 @@ export default function App() {
         );
       }
 
-      if (!response.ok) {
+      if (!response.ok || data?.error) {
         throw new Error(data?.error || "Failed to generate prompts.");
       }
 
@@ -310,7 +332,7 @@ export default function App() {
         throw new Error(`Image server error (${response.status}).`);
       }
 
-      if (!response.ok) throw new Error(data?.error || "Image generation failed");
+      if (!response.ok || data?.error) throw new Error(data?.error || "Image generation failed");
 
       const mime = data.mimeType || "image/png";
       setScenes(prev => {
@@ -509,20 +531,20 @@ export default function App() {
                     {user.photoURL ? <img src={user.photoURL} alt="Profile" className="w-full h-full object-cover"/> : <Users className="w-5 h-5" />}
                   </button>
                 ) : (
-                  <button onClick={login} className="px-5 py-2.5 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-sm font-bold shadow-lg shadow-sky-900/20 transition-colors border border-sky-400 dark:border-sky-700 whitespace-nowrap">
+                  <button onClick={handleLogin} className="px-5 py-2.5 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-sm font-bold shadow-lg shadow-sky-900/20 transition-colors border border-sky-400 dark:border-sky-700 whitespace-nowrap">
                     Sign Up / Login
                   </button>
                 )}
               </div>
             </header>
 
-            {activeTab === 'Projects' && <ProjectsView projects={projects} user={user} login={login} onLoad={handleLoadProject} />}
+            {activeTab === 'Projects' && <ProjectsView projects={projects} user={user} login={handleLogin} onLoad={handleLoadProject} />}
             {activeTab === 'Templates' && <AIDirectorReportView project={{ narrativeArc, qualityScore, character: extractedCharacter, stressTest, directorStyle, targetPlatform, createdAt: { seconds: Date.now() / 1000 } }} />}
             {activeTab === 'Characters' && <CharactersView character={extractedCharacter} />}
             {activeTab === 'PromptBattle' && <PromptBattleView project={{ scenes }} />}
-            {activeTab === 'History' && <HistoryView projects={projects} user={user} login={login} onLoad={handleLoadProject} />}
+            {activeTab === 'History' && <HistoryView projects={projects} user={user} login={handleLogin} onLoad={handleLoadProject} />}
             {activeTab === 'Settings' && <SettingsView settings={settings} toggleSetting={toggleSetting} handleResetSettings={handleResetSettings} theme={theme} setTheme={setTheme} />}
-            {activeTab === 'Profile' && <ProfileView user={user} login={login} logout={logout} projectsCount={projects.length} />}
+            {activeTab === 'Profile' && <ProfileView user={user} login={handleLogin} logout={logout} projectsCount={projects.length} />}
             
             {activeTab === 'Dashboard' && (
               <>
@@ -537,7 +559,7 @@ export default function App() {
                         <p className="text-sky-700 dark:text-sky-300 text-sm">Sign in to sync your scenes, use premium templates, and keep your history safe.</p>
                       </div>
                     </div>
-                    <button onClick={login} className="px-6 py-2.5 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-sm font-bold shadow-lg transition-colors whitespace-nowrap w-full sm:w-auto">
+                    <button onClick={handleLogin} className="px-6 py-2.5 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-sm font-bold shadow-lg transition-colors whitespace-nowrap w-full sm:w-auto">
                       Sign In Now
                     </button>
                   </div>
@@ -1158,9 +1180,9 @@ export default function App() {
       )}
 
       {toastMessage && (
-        <div className="fixed bottom-20 md:bottom-6 right-1/2 translate-x-1/2 md:translate-x-0 md:right-6 z-50 animate-in fade-in slide-in-from-bottom-4 bg-white dark:bg-[#18181B] border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 px-6 md:px-8 py-3.5 rounded-xl flex items-center gap-4 md:gap-5 shadow-xl shadow-black/10 dark:shadow-black/50">
-           <CheckCircle2 className="w-4 h-4" />
-           <span className="text-sm font-medium tracking-wide whitespace-nowrap">{toastMessage}</span>
+        <div className={`fixed bottom-20 md:bottom-6 right-1/2 translate-x-1/2 md:translate-x-0 md:right-6 z-50 max-w-md animate-in fade-in slide-in-from-bottom-4 bg-white dark:bg-[#18181B] px-6 py-3.5 rounded-xl flex items-center gap-3 shadow-xl shadow-black/10 dark:shadow-black/50 border ${toastType === 'error' ? 'border-red-500/40 text-red-600 dark:text-red-400' : 'border-emerald-500/30 text-emerald-600 dark:text-emerald-400'}`}>
+           {toastType === 'error' ? <AlertTriangle className="w-4 h-4 shrink-0" /> : <CheckCircle2 className="w-4 h-4 shrink-0" />}
+           <span className="text-sm font-medium tracking-wide">{toastMessage}</span>
         </div>
       )}
 

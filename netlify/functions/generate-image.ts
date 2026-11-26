@@ -1,48 +1,72 @@
 import { generateSceneImage, HttpError } from "../../server/geminiService";
 
 const JSON_HEADERS = {
-  "Content-Type": "application/json",
+  "Content-Type": "application/json; charset=utf-8",
   "Cache-Control": "no-store",
 };
 
-export const handler = async (event: { httpMethod?: string; body?: string | null }) => {
-  if (event.httpMethod === "OPTIONS") {
-    return { statusCode: 204, headers: JSON_HEADERS, body: "" };
+export default async (req: Request): Promise<Response> => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: JSON_HEADERS });
   }
 
-  if (event.httpMethod !== "POST") {
-    return {
-      statusCode: 405,
+  if (req.method !== "POST") {
+    return new Response(JSON.stringify({ error: "Method Not Allowed" }), {
+      status: 405,
       headers: JSON_HEADERS,
-      body: JSON.stringify({ error: "Method Not Allowed" }),
-    };
+    });
   }
 
   let payload: any;
   try {
-    payload = event.body ? JSON.parse(event.body) : {};
+    payload = await req.json();
   } catch {
-    return {
-      statusCode: 400,
+    return new Response(JSON.stringify({ error: "Invalid JSON request body." }), {
+      status: 400,
       headers: JSON_HEADERS,
-      body: JSON.stringify({ error: "Invalid JSON request body." }),
-    };
+    });
   }
 
-  try {
-    const result = await generateSceneImage(payload?.prompt);
-    return {
-      statusCode: 200,
+  if (!payload?.prompt || typeof payload.prompt !== "string" || !payload.prompt.trim()) {
+    return new Response(JSON.stringify({ error: "Prompt is required" }), {
+      status: 400,
       headers: JSON_HEADERS,
-      body: JSON.stringify(result),
-    };
-  } catch (error: any) {
-    console.error("Netlify /api/generate-image error:", error);
-    const statusCode = error instanceof HttpError ? error.statusCode : 500;
-    return {
-      statusCode,
-      headers: JSON_HEADERS,
-      body: JSON.stringify({ error: error?.message || "Image generation failed" }),
-    };
+    });
   }
+
+  const encoder = new TextEncoder();
+
+  const stream = new ReadableStream({
+    async start(controller) {
+      controller.enqueue(encoder.encode(" "));
+      const keepAlive = setInterval(() => {
+        try {
+          controller.enqueue(encoder.encode(" "));
+        } catch {
+          clearInterval(keepAlive);
+        }
+      }, 2000);
+
+      try {
+        const result = await generateSceneImage(payload.prompt);
+        clearInterval(keepAlive);
+        controller.enqueue(encoder.encode(JSON.stringify(result)));
+      } catch (error: any) {
+        clearInterval(keepAlive);
+        console.error("Netlify /api/generate-image error:", error);
+        const message =
+          error instanceof HttpError
+            ? error.message
+            : error?.message || "Image generation failed";
+        controller.enqueue(encoder.encode(JSON.stringify({ error: message })));
+      } finally {
+        controller.close();
+      }
+    },
+  });
+
+  return new Response(stream, {
+    status: 200,
+    headers: JSON_HEADERS,
+  });
 };

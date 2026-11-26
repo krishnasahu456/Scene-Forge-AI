@@ -75,14 +75,17 @@ export const signInWithGoogle = async () => {
     const user = result.user;
     if (user) {
       try {
-        await setDoc(doc(db, 'users', user.uid), {
-          email: user.email,
-          displayName: user.displayName,
-          photoURL: user.photoURL,
+        const userPayload: Record<string, any> = {
+          email: user.email || '',
           updatedAt: serverTimestamp(),
-          // createdAt is not overwritten thanks to merge/rules, but we can set it if it doesn't exist.
-          // Actually, we'll let a separate flow or rule handle it. For this scope, wait.
-        }, { merge: true });
+        };
+        if (typeof user.displayName === 'string' && user.displayName.length > 0) {
+          userPayload.displayName = user.displayName.slice(0, 100);
+        }
+        if (typeof user.photoURL === 'string' && user.photoURL.length > 0) {
+          userPayload.photoURL = user.photoURL.slice(0, 500);
+        }
+        await setDoc(doc(db, 'users', user.uid), userPayload, { merge: true });
       } catch (err) {
         handleFirestoreError(err, OperationType.WRITE, 'users/' + user.uid);
       }
