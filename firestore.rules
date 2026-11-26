@@ -41,32 +41,40 @@ service cloud.firestore {
         && data.script is string && data.script.size() <= 50000
         && data.createdAt == request.time
         && data.updatedAt == request.time
+        && (!('visualStyle' in data) || (data.visualStyle is string && data.visualStyle.size() <= 100))
+        && (!('aspectRatio' in data) || (data.aspectRatio is string && data.aspectRatio.size() <= 20))
+        && (!('sceneCountMode' in data) || (data.sceneCountMode is string && data.sceneCountMode.size() <= 20))
         && (!('character' in data) || data.character is map)
+        && (!('characters' in data) || (data.characters is list && data.characters.size() <= 10))
         && (!('scenes' in data) || (data.scenes is list && data.scenes.size() <= 200))
-        && (!('audience' in data) || data.audience is string)
-        && (!('targetPlatform' in data) || data.targetPlatform is string)
-        && (!('promptLanguage' in data) || data.promptLanguage is string)
-        && (!('directorStyle' in data) || data.directorStyle is string)
+        && (!('audience' in data) || (data.audience is string && data.audience.size() <= 100))
+        && (!('targetPlatform' in data) || (data.targetPlatform is string && data.targetPlatform.size() <= 100))
+        && (!('promptLanguage' in data) || (data.promptLanguage is string && data.promptLanguage.size() <= 50))
+        && (!('directorStyle' in data) || (data.directorStyle is string && data.directorStyle.size() <= 100))
         && (!('qualityScore' in data) || data.qualityScore is map)
         && (!('viralOptimizer' in data) || data.viralOptimizer is map)
         && (!('narrativeArc' in data) || data.narrativeArc is map)
-        && (!('stressTest' in data) || data.stressTest is list);
+        && (!('stressTest' in data) || (data.stressTest is list && data.stressTest.size() <= 100));
     }
     
     function isValidProjectUpdate(data, old) {
       return data.ownerId == old.ownerId
         && data.createdAt == old.createdAt
         && data.updatedAt == request.time
+        && (!('visualStyle' in data) || (data.visualStyle is string && data.visualStyle.size() <= 100))
+        && (!('aspectRatio' in data) || (data.aspectRatio is string && data.aspectRatio.size() <= 20))
+        && (!('sceneCountMode' in data) || (data.sceneCountMode is string && data.sceneCountMode.size() <= 20))
         && (!('character' in data) || data.character is map)
+        && (!('characters' in data) || (data.characters is list && data.characters.size() <= 10))
         && (!('scenes' in data) || (data.scenes is list && data.scenes.size() <= 200))
-        && (!('audience' in data) || data.audience is string)
-        && (!('targetPlatform' in data) || data.targetPlatform is string)
-        && (!('promptLanguage' in data) || data.promptLanguage is string)
-        && (!('directorStyle' in data) || data.directorStyle is string)
+        && (!('audience' in data) || (data.audience is string && data.audience.size() <= 100))
+        && (!('targetPlatform' in data) || (data.targetPlatform is string && data.targetPlatform.size() <= 100))
+        && (!('promptLanguage' in data) || (data.promptLanguage is string && data.promptLanguage.size() <= 50))
+        && (!('directorStyle' in data) || (data.directorStyle is string && data.directorStyle.size() <= 100))
         && (!('qualityScore' in data) || data.qualityScore is map)
         && (!('viralOptimizer' in data) || data.viralOptimizer is map)
         && (!('narrativeArc' in data) || data.narrativeArc is map)
-        && (!('stressTest' in data) || data.stressTest is list);
+        && (!('stressTest' in data) || (data.stressTest is list && data.stressTest.size() <= 100));
     }
 
     match /users/{userId} {
